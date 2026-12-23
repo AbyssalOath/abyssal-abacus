@@ -276,6 +276,9 @@ impl CalcEngine {
         self.error = None;
         if let Ok(v) = self.display.parse::<f64>() {
             self.display = format_number(v / 100.0);
+            // The percentage is a finished value, so the next digit starts a
+            // new number instead of being tacked on (50 % 5 is 5, not 0.55).
+            self.just_evaluated = true;
         }
     }
 }
@@ -348,6 +351,30 @@ mod tests {
         c.equals();
         assert!(c.error.is_none());
         assert_eq!(c.display(), "0");
+    }
+
+    #[test]
+    fn engine_percent_then_digit_starts_a_new_number() {
+        let mut c = CalcEngine::new();
+        c.input_digit('5');
+        c.input_digit('0');
+        c.percent();
+        assert_eq!(c.display(), "0.5");
+        c.input_digit('5');
+        assert_eq!(c.display(), "5");
+    }
+
+    #[test]
+    fn engine_percent_as_second_operand() {
+        // 8 * 50% = 4: the pending operator must survive the percent press.
+        let mut c = CalcEngine::new();
+        c.input_digit('8');
+        c.input_operator(Op::Mul);
+        c.input_digit('5');
+        c.input_digit('0');
+        c.percent();
+        c.equals();
+        assert_eq!(c.display(), "4");
     }
 
     #[test]

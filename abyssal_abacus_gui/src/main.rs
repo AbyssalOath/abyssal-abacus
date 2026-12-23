@@ -326,21 +326,29 @@ fn draw_keypad(ui: &mut egui::Ui, engine: &mut CalcEngine, origin: egui::Pos2, s
         }
     }
 
-    // Bottom row: 0, ., and a double-wide =
+    // Bottom row: 0, ., mod, =
     if retro_button(ui, "0", cell(0, 4), "0", colors::BUTTON, colors::BUTTON_TEXT, scale) {
         engine.input_digit('0');
     }
     if retro_button(ui, "dot", cell(1, 4), ".", colors::BUTTON, colors::BUTTON_TEXT, scale) {
         engine.input_dot();
     }
-    let equals_rect = egui::Rect::from_min_size(
-        cell(2, 4).min,
-        egui::vec2(btn_w * 2.0 + gap, btn_h),
-    );
+    // Modulo gets its own key because % means percent.
+    if retro_button(
+        ui,
+        "mod",
+        cell(2, 4),
+        "mod",
+        colors::OP_BUTTON,
+        colors::OP_BUTTON_TEXT,
+        scale,
+    ) {
+        press(engine, "mod");
+    }
     if retro_button(
         ui,
         "eq",
-        equals_rect,
+        cell(3, 4),
         "=",
         colors::OP_BUTTON,
         colors::OP_BUTTON_TEXT,
@@ -397,10 +405,30 @@ fn press(engine: &mut CalcEngine, label: &str) {
         "\u{00d7}" => engine.input_operator(Op::Mul),
         "-" => engine.input_operator(Op::Sub),
         "+" => engine.input_operator(Op::Add),
+        "mod" => engine.input_operator(Op::Rem),
         "." => engine.input_dot(),
         d if d.len() == 1 && d.chars().next().unwrap().is_ascii_digit() => {
             engine.input_digit(d.chars().next().unwrap())
         }
+        _ => {}
+    }
+}
+
+/// Apply one typed character. Kept separate from the egui event loop so the
+/// key bindings can be unit tested without a window.
+fn type_char(engine: &mut CalcEngine, c: char) {
+    match c {
+        '0'..='9' => engine.input_digit(c),
+        '.' => engine.input_dot(),
+        '+' => engine.input_operator(Op::Add),
+        '-' => engine.input_operator(Op::Sub),
+        '*' => engine.input_operator(Op::Mul),
+        '/' => engine.input_operator(Op::Div),
+        // Percent, to match the on-screen % button. Modulo is on 'm'.
+        '%' => engine.percent(),
+        'm' | 'M' => engine.input_operator(Op::Rem),
+        '=' => engine.equals(),
+        'c' | 'C' => engine.clear(),
         _ => {}
     }
 }
@@ -411,18 +439,7 @@ fn handle_keyboard(ctx: &egui::Context, engine: &mut CalcEngine) {
             match event {
                 egui::Event::Text(text) => {
                     for c in text.chars() {
-                        match c {
-                            '0'..='9' => engine.input_digit(c),
-                            '.' => engine.input_dot(),
-                            '+' => engine.input_operator(Op::Add),
-                            '-' => engine.input_operator(Op::Sub),
-                            '*' => engine.input_operator(Op::Mul),
-                            '/' => engine.input_operator(Op::Div),
-                            '%' => engine.input_operator(Op::Rem),
-                            '=' => engine.equals(),
-                            'c' | 'C' => engine.clear(),
-                            _ => {}
-                        }
+                        type_char(engine, c);
                     }
                 }
                 egui::Event::Key { key, pressed: true, .. } => match key {
@@ -435,4 +452,43 @@ fn handle_keyboard(ctx: &egui::Context, engine: &mut CalcEngine) {
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn typed(keys: &str) -> String {
+        let mut engine = CalcEngine::new();
+        for c in keys.chars() {
+            type_char(&mut engine, c);
+        }
+        engine.display().to_string()
+    }
+
+    fn clicked(labels: &[&str]) -> String {
+        let mut engine = CalcEngine::new();
+        for label in labels {
+            press(&mut engine, label);
+        }
+        engine.display().to_string()
+    }
+
+    #[test]
+    fn percent_key_matches_percent_button() {
+        assert_eq!(typed("50%"), "0.5");
+        assert_eq!(clicked(&["5", "0", "%"]), "0.5");
+    }
+
+    #[test]
+    fn mod_key_matches_mod_button() {
+        assert_eq!(typed("10m3="), "1");
+        assert_eq!(typed("10M3="), "1");
+        let mut engine = CalcEngine::new();
+        for label in ["1", "0", "mod", "3"] {
+            press(&mut engine, label);
+        }
+        engine.equals();
+        assert_eq!(engine.display(), "1");
+    }
 }

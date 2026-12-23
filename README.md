@@ -18,7 +18,7 @@ Both support addition, subtraction, multiplication, division, and modulo.
 
 - Division (`/`)
 
-- Modulo (`%`)
+- Modulo (`%` in the CLI, `mod` in the GUI, where `%` means percent)
 
 - Decimal numbers
 
@@ -145,7 +145,9 @@ Click the keypad with your mouse, or use the keyboard:
 | Key(s) | Action |
 | - | - |
 | `0`-`9`, `.` | Digits/decimal |
-| `+ - * / %` | Operators |
+| `+ - * /` | Operators |
+| `%` | Percent (divides the number on screen by 100) |
+| `M` | Modulo, same as the `mod` button |
 | `Enter` or `=` | Equals |
 | `Escape` or `C` | Clear |
 | `Backspace` | Delete last digit |

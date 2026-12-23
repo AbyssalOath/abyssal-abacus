@@ -85,7 +85,8 @@ Notable implementation details:
 - **Keyboard and mouse feed the same engine.** `handle_keyboard` translates
   key/text events into the same `CalcEngine` calls that button clicks use
   (`press`), so there is exactly one code path per operation regardless of
-  input method.
+  input method. In the GUI `%` is always percent and modulo has its own
+  `mod` button (`M` key); in CLI expressions `%` is modulo.
 
 ## Why a workspace instead of one crate
 

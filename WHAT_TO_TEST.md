@@ -43,6 +43,8 @@ Launch the GUI binary.
 - [ ] `+ - × /` and `%` (percent divides the current value by 100) behave
       correctly, including chained operations without precedence
       (`5 + 2 × 3` should give `21`, not `11`).
+- [ ] `mod` gives the remainder (`10 mod 3 =` -> `1`).
+- [ ] A digit pressed after `%` starts a new number (`50 % 5` shows `5`).
 - [ ] `=` evaluates the pending operation.
 - [ ] `C` clears the display back to `0` and resets any pending operator.
 - [ ] `±` toggles the sign of the current value (no-op on `0`).
@@ -60,7 +62,9 @@ Launch the GUI binary.
 ## GUI - keyboard
 
 - [ ] Number keys and `.` type into the display same as clicking.
-- [ ] `+ - * / %` trigger the matching operator.
+- [ ] `+ - * /` trigger the matching operator.
+- [ ] `%` is percent, same as the button (`50%` -> `0.5`).
+- [ ] `m`/`M` triggers `mod`.
 - [ ] `Enter` triggers `=`.
 - [ ] `Escape` triggers `C` (clear).
 - [ ] `c`/`C` also triggers clear.

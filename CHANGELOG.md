@@ -7,10 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- GUI: a `mod` button (`M` on the keyboard) for modulo. It takes half the space
+  of the old double-wide `=` button.
+
 ### Changed
 
 - Corrected the macOS bundle identifier used when packaging the `.app`/`.dmg`.
 - Updated documentation to reflect the current GitHub username/repository.
+- **GUI: the keyboard `%` key now means percent**, matching the on-screen button.
+  It used to start a modulo; press `M` for that instead. The CLI is unchanged.
+
+### Fixed
+
+- GUI: typing a digit after percent starts a new number instead of adding to the
+  result (`50 % 5` showed `0.55`).
 
 ## [0.1.0] - 2026-08-28
 
