@@ -26,9 +26,10 @@ input models:
 - **`evaluate_expr(&str) -> Result<f64, String>`** - a one-shot expression
   parser used by the CLI. It scans a string like `"3+4"` or `"5*-3"` for
   the first "real" operator (`find_operator`), being careful to skip a
-  leading `-` or a `-` immediately following another operator, since those
+  leading `-` or a `-` following another operator (spaces aside), since those
   are sign markers rather than subtraction. It then parses the two operand
-  strings as `f64` and applies the operator (`apply_op`).
+  strings as `f64` and applies the operator (`apply_op`). Typographic
+  operators (`×`, `÷`, `−`, `–`) are converted to ASCII first.
 
 - **`CalcEngine`** - a small stateful "four-function" calculator engine
   used by the GUI, modeled the way a physical calculator works: it holds
@@ -39,19 +40,28 @@ input models:
   left-to-right with no precedence (`5 + 2 * 3` = `(5+2)*3` = `21`), which
   matches both the reference design and how a physical calculator behaves.
   Pressing a second operator before a number replaces the first one
-  (`awaiting_operand` tracks this).
+  (`awaiting_operand` tracks this). `±` before a number shows `-0` and makes
+  the number that follows negative.
 
 Both APIs share the same operator semantics: **division and modulo by zero
 resolve to `0` instead of returning an error.** This is a deliberate product
 decision (see the README), not an oversight, and it's implemented once in
 each of `apply_op` and `Op::apply` so the CLI and GUI can't drift apart.
 
-`format_number` is the shared display formatter: whole-number results print
-without a decimal point (`7` not `7.0`), results of 1e15 or more use
-scientific notation, fractional results are rounded to
-10 decimal places and trimmed of trailing zeros, and non-finite results
-(`NaN`/`inf` - not reachable via the current operators since division by
-zero is special-cased) print as `"Error"`.
+`format_number` is the GUI's display formatter: whole-number results print
+without a decimal point (`7` not `7.0`), results of 1e15 or more and below 1e-6
+use scientific notation, and other fractions get ten decimals (more after leading
+zeros), trimmed of trailing zeros. The CLI uses `format_result`, which is the
+same except that whole numbers are written out up to 2^53, or the unrounded `f64`
+with `--full-precision`.
+
+The display is rounded, so the engine never calculates from its text once it
+shows a result: `result` holds the exact value behind it. That precision would
+also expose binary rounding noise (`0.1 + 0.2 - 0.3`), so `calculate` turns a
+sum into `0` when what is left is too small to be a real difference.
+
+Overflow is an error ("Too large") in both APIs. In the engine it stays until a
+key that starts afresh, because there is no number for other keys to work on.
 
 ## `abyssal_abacus_cli`
 
@@ -63,6 +73,10 @@ Two modes, both calling `evaluate_expr`:
 - **One-shot mode** (`abyssal-abacus-cli "3 + 4"`): joins all CLI args into
   one string, evaluates it, prints the result, and exits - a non-zero exit
   code on error so it's script-friendly.
+
+Neither mode should ever panic, whatever it is fed. Input is read as bytes and
+decoded leniently, and a closed output pipe ends the program quietly.
+`tests/cli.rs` runs the real program to check this.
 
 ## `abyssal_abacus_gui`
 

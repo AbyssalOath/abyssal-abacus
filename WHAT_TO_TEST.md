@@ -14,12 +14,16 @@ Run `abyssal-abacus-cli` with no arguments.
       `20/4` -> `5`, `10%3` -> `1`.
 - [ ] Decimal numbers: `10.5+2.5` -> `13`.
 - [ ] Negative numbers: `-5+3` -> `-2`, `5*-3` -> `-15`.
+- [ ] With spaces: `5 * -3` -> `-15`.
+- [ ] `0.1+0.2` -> `0.3`; with `--full-precision`, `0.30000000000000004`.
 - [ ] Division by zero: `10/0` -> `0` (no error).
 - [ ] Modulo by zero: `10%0` -> `0` (no error).
 - [ ] Invalid expression (e.g. `hello`) prints a friendly
       `Error: Invalid expression: ...` message and the REPL keeps running.
 - [ ] Invalid number on one side (e.g. `3+abc`) prints
       `Error: Invalid number: 'abc'` and the REPL keeps running.
+- [ ] Pasting `−5+3` gives `-2`, and `€5+3` prints an error; the REPL keeps
+      running after both.
 - [ ] Blank line input is ignored (no crash, prompt reappears).
 - [ ] `exit` and `EXIT` (case-insensitive) print `Goodbye!` and quit.
 - [ ] `quit` and `QUIT` (case-insensitive) print `Goodbye!` and quit.
@@ -48,11 +52,15 @@ Launch the GUI binary.
 - [ ] Typing stops at 15 digits, and every digit is visible, at the minimum
       window size too.
 - [ ] `999999999999999 × 999999999999999 =` shows a complete `...e29` result.
+- [ ] `1 / 3 = × 3 =` gives `1`, and `1 / 100000000000 =` gives `1e-11`.
+- [ ] Repeating `× =` from a large number ends in `Too large`; operators then do
+      nothing, and a digit or `C` starts again.
 - [ ] `mod` gives the remainder (`10 mod 3 =` -> `1`).
 - [ ] A digit pressed after `%` starts a new number (`50 % 5` shows `5`).
 - [ ] `=` evaluates the pending operation.
 - [ ] `C` clears the display back to `0` and resets any pending operator.
-- [ ] `±` toggles the sign of the current value (no-op on `0`).
+- [ ] `±` toggles the sign of the current value. Before a number it shows `-0`
+      and makes the next number negative (`5 + ± 3 =` -> `2`).
 - [ ] Backspace-equivalent key removes the last digit; deleting the last
       digit or a lone `-` resets the display to `0`.
 - [ ] Division/modulo by zero shows `0`, not an error or crash.
@@ -70,6 +78,7 @@ Launch the GUI binary.
 - [ ] `+ - * /` trigger the matching operator.
 - [ ] `%` is percent, same as the button (`50%` -> `0.5`).
 - [ ] `m`/`M` triggers `mod`.
+- [ ] `n`/`N` triggers `±`.
 - [ ] `Enter` triggers `=`.
 - [ ] `Escape` triggers `C` (clear).
 - [ ] `c`/`C` also triggers clear.
@@ -86,6 +95,7 @@ Actions page and download its artifacts.
 - [ ] Linux CLI and GUI tarballs extract and run (`tar -xJf ...`).
 - [ ] Windows CLI and GUI zips extract and run (`.exe` launches, no missing
       DLL errors).
+- [ ] The Windows app opens without a terminal window beside it.
 - [ ] macOS CLI tarball runs; `.dmg` mounts, the app copies to
       `/Applications`, and (since it isn't notarized) it opens after
       System Settings > Privacy & Security > Open Anyway. Try both an Apple

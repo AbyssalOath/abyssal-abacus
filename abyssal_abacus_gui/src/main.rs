@@ -5,6 +5,10 @@
 //! Uses the exact same `abyssal_abacus_core::CalcEngine` the CLI's expression parser
 //! is built from, so both front ends share one source of truth for the math.
 
+// Windows opens a terminal window beside any program not marked as a GUI one.
+// Debug builds keep it, because that is where panic messages show up.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 use abyssal_abacus_core::{CalcEngine, Op};
 use eframe::egui;
 
@@ -510,6 +514,7 @@ fn type_char(engine: &mut CalcEngine, c: char) {
         // Percent, to match the on-screen % button. Modulo is on 'm'.
         '%' => engine.percent(),
         'm' | 'M' => engine.input_operator(Op::Rem),
+        'n' | 'N' => engine.toggle_sign(),
         '=' => engine.equals(),
         'c' | 'C' => engine.clear(),
         _ => {}
@@ -594,6 +599,13 @@ mod tests {
     fn percent_key_matches_percent_button() {
         assert_eq!(typed("50%"), "0.5");
         assert_eq!(clicked(&["5", "0", "%"]), "0.5");
+    }
+
+    #[test]
+    fn sign_key_matches_sign_button() {
+        assert_eq!(typed("5+n3="), "2");
+        assert_eq!(typed("N7"), "-7");
+        assert_eq!(clicked(&["\u{00b1}", "7"]), "-7");
     }
 
     #[test]

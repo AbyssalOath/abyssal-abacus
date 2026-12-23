@@ -20,18 +20,18 @@ checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
 
 [[package]]
 name = "abyssal_abacus_cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "abyssal_abacus_core",
 ]
 
 [[package]]
 name = "abyssal_abacus_core"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "abyssal_abacus_gui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "abyssal_abacus_core",
  "eframe",

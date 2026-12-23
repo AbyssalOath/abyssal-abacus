@@ -106,15 +106,21 @@ output of `shasum -a 256 <file>` (macOS) or `Get-FileHash <file>` (PowerShell).
 | `+` `-` `*` `/` | Add, subtract, multiply, divide |
 | `%` | Percent (divides the number on screen by 100) |
 | `M` | Modulo (remainder), same as the `mod` button |
+| `N` | Change sign, same as the `±` button |
 | `Enter` or `=` | Equals |
 | `Escape` or `C` | Clear |
 | `Backspace` | Delete the last digit |
 
-The `±` button changes the sign. Sums run left to right, like a desk calculator:
+Press `±` before or after a number to make it negative. Sums run left to right, like a desk calculator:
 `5 + 2 × 3 =` gives `21`. Pressed the wrong operator? Just press the right one.
 
 Numbers can be up to 15 digits long. Bigger results use scientific notation:
-`1.5e20` means 1.5 × 10²⁰, or 150,000,000,000,000,000,000.
+`1.5e20` means 1.5 × 10²⁰, or 150,000,000,000,000,000,000. Very small ones do too:
+`1e-11` is 0.00000000001. The screen rounds long decimals, but the next sum uses
+the full value.
+
+If a result is too large to store, the screen says "Too large". Type a number or
+press `C` to start again.
 
 Drag the title bar to move the window, drag the bottom-right corner to resize it,
 and double-click the title bar to maximize or restore.
@@ -143,6 +149,16 @@ abyssal-abacus-cli "3 + 4"    # prints 7
 ```
 
 An invalid sum prints an error and exits with code 1.
+
+Results are rounded for reading: `0.1+0.2` prints `0.3`. For every digit, add
+`--full-precision`, which works at the prompt too:
+
+```bash
+abyssal-abacus-cli --full-precision "0.1+0.2"    # prints 0.30000000000000004
+```
+
+Sums pasted from documents work too: `×`, `÷`, `−` and `–` are accepted as
+operators.
 
 ## Good to know
 
