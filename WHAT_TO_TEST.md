@@ -75,14 +75,18 @@ Launch the GUI binary.
 
 ## Cross-platform packaging (before a tagged release)
 
+To get these files without publishing, run the Release workflow by hand from the
+Actions page and download its artifacts.
+
 - [ ] Linux CLI and GUI tarballs extract and run (`tar -xJf ...`).
 - [ ] Windows CLI and GUI zips extract and run (`.exe` launches, no missing
       DLL errors).
 - [ ] macOS CLI tarball runs; `.dmg` mounts, the app copies to
-      `/Applications`, and (since it's unsigned) the right-click-Open
-      workaround for the "unidentified developer" warning works.
+      `/Applications`, and (since it isn't notarized) it opens after
+      System Settings > Privacy & Security > Open Anyway. Try both an Apple
+      Silicon and an Intel Mac if you can.
 - [ ] Installing the CLI to `/usr/local/bin` and invoking
-      `abyssal-abacus-calc` from an arbitrary directory works.
+      `abyssal-abacus-cli` from an arbitrary directory works.
 
 ## Regression watch-list
 

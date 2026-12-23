@@ -48,5 +48,4 @@ in the next tagged release rather than as hotfix patches.
 `abyssal_abacus_core` has zero third-party dependencies by design. Third-party
 dependencies (egui, eframe, and their transitive dependency tree) are
 isolated to `abyssal_abacus_gui`; see `Cargo.lock` for exact pinned versions.
-Dependency updates are reviewed for security advisories (e.g. via
-`cargo audit`) before being merged.
+CI runs `cargo audit` on every push and pull request, and weekly.

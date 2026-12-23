@@ -1,266 +1,190 @@
-# Abyssal Abacus
+<!-- App icon: when assets/icons/ exists, put this line above the h1:
+<p align="center"><img src="assets/icons/abyssal-abacus-icon.png" alt="Abyssal Abacus icon" width="180"></p>
+-->
 
-A calculator written in Rust, available two ways from the same shared math engine:
+<h1 align="center">Abyssal Abacus</h1>
 
-- **Abyssal Abacus (CLI)** - a command-line calculator you type expressions into.
+<p align="center">
+  <a href="https://github.com/AbyssalOath/abyssal-abacus/actions/workflows/ci.yml"><img src="https://github.com/AbyssalOath/abyssal-abacus/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/AbyssalOath/abyssal-abacus/releases/latest"><img src="https://img.shields.io/github/v/release/AbyssalOath/abyssal-abacus" alt="Release"></a>
+  <img src="https://img.shields.io/badge/status-pre--1.0-orange" alt="Status: pre-1.0">
+  <img src="https://img.shields.io/badge/rust-stable-blue" alt="Rust: stable">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0"></a>
+</p>
 
-- **Abyssal Abacus (GUI)** - a retro, dark-themed desktop calculator you click or type numbers into.
+**A calculator with a retro black-and-red face, and a command-line twin.**
+Use the desktop app with your mouse or keyboard, or type sums into a terminal.
+Both run on the same math engine.
 
-Both support addition, subtraction, multiplication, division, and modulo.
+<p align="center">
+  <img src="assets/screenshots/main-window.png" alt="The Abyssal Abacus desktop calculator" width="300">
+</p>
 
-## Features
+**Free and open source, for Windows, macOS and Linux.** It works offline: no
+account, no network access, nothing extra to install.
 
-- Addition (`+`)
+## Highlights
 
-- Subtraction (`-`)
+**Desktop app**
+- Every key works by mouse or keyboard.
+- Percent, modulo and sign-change keys.
+- Resize the window and the whole calculator scales with it.
 
-- Multiplication (`*`)
-
-- Division (`/`)
-
-- Modulo (`%` in the CLI, `mod` in the GUI, where `%` means percent)
-
-- Decimal numbers
-
-- Negative numbers
-
-- Division and modulo by zero resolve to `0` instead of erroring
-
-- GUI: retro black/red desktop-calculator look, full keyboard support, resizable window
-
-- CLI: case-insensitive `exit`/`quit` commands, one-shot mode for scripts (`abyssal-abacus-calc "3+4"`), friendly error messages for invalid input
+**Command line**
+- Type sums at a prompt, or pass one as an argument in a script.
+- Clear messages for mistakes, and a failing exit code scripts can check.
 
 ## Download
 
-Pre-built binaries are available on the [Releases](https://github.com/AbyssalOath/abyssal-abacus/releases) page. The CLI and the GUI are packaged separately, so you only need to grab the one you actually want.
+Get the file for your system from the
+**[latest release](https://github.com/AbyssalOath/abyssal-abacus/releases/latest)**.
+The desktop app and the command line are separate, so take only what you want.
 
-### Linux x86-64
+| System | Desktop app | Command line |
+| --- | --- | --- |
+| Windows 10 or 11 (64-bit) | `abyssal-abacus-windows-x86_64.zip` | `abyssal-abacus-cli-windows-x86_64.zip` |
+| macOS (Apple Silicon or Intel) | `abyssal-abacus-macos-universal.dmg` | `abyssal-abacus-cli-macos-universal.tar.gz` |
+| Linux (64-bit, Ubuntu 22.04 or newer, or similar) | `abyssal-abacus-linux-x86_64.tar.xz` | `abyssal-abacus-cli-linux-x86_64.tar.xz` |
 
-**CLI** - download abyssal-abacus-cli-linux-x86_64.tar.xz, extract, and run:
+These names and the steps below are for releases after v0.1.0. The Mac files in
+v0.1.0 are named differently and only run on Apple Silicon.
 
-```
-tar -xJf abyssal-abacus-cli-linux-x86_64.tar.xz
-chmod +x abyssal-abacus-cli
-./abyssal-abacus-cli
-```
+### Windows
 
-To install it system-wide so you can run `abyssal-abacus-calc` from anywhere:
+Unzip the file, open the folder and double-click `abyssal-abacus.exe`. For the
+command line, run `.\abyssal-abacus-cli.exe` from PowerShell in that folder.
 
-```
-sudo cp abyssal-abacus-cli /usr/local/bin/abyssal-abacus-cli
-```
-
-**GUI** - download `abyssal-abacus-linux-x86_64.tar.xz`, extract, and either double-click the `abyssal-abacus` binary from your file manager (most will offer to run it) or launch it from a terminal:
-
-```
-tar -xJf abyssal-abacus-linux-x86_64.tar.xz 
-./abyssal-abacus
-```
-
-### Windows x86-64
-
-**CLI** - download `abyssal-abacus-cli-windows-x86_64.zip`, extract it, and run from PowerShell or Command Prompt:
-
-```
-.\abyssal-abacus-cli.exe
-```
-
-**GUI** - download `abyssal-abacus-windows-x86_64.zip`, extract it, and double-click `abyssal-abacus.exe`.
+The app isn't code-signed, so Windows may show "Windows protected your PC" the
+first time. Choose **More info**, then **Run anyway**.
 
 ### macOS
 
-**CLI** - download `abyssal-abacus-cli-macos-x86_64.tar.gz`, extract, and run:
+Open the `.dmg` and drag **Abyssal Abacus** into Applications.
 
-```
-tar -xzf abyssal-abacus-cli-macos-x86_64.tar.gz 
-chmod +x abyssal-abacus-cli
-./abyssal-abacus-cli
-```
+The app isn't notarized by Apple, so the first launch is blocked. Try to open it
+once, then go to **System Settings > Privacy & Security**, scroll down and
+choose **Open Anyway**. You only need to do this once.
 
-**GUI** - download `abyssal-abacus-macos.dmg`, open it, and drag **Abyssal Abacus** into Applications, then double-click it to launch. Since it isn't notarized by Apple, the first launch will show an "unidentified developer" warning - right-click the app and choose **Open** once to bypass it; after that it opens normally.
+For the command line:
 
-## Usage (CLI)
-
-Start the calculator and enter an expression:
-
-```
-> 10+5
-15  
-  
-> 10-3
-7  
-  
-> 6*7
-42  
-  
-> 204
-5  
-  
-> 10%3
-1
+```bash
+tar -xzf abyssal-abacus-cli-macos-universal.tar.gz
+./abyssal-abacus-cli-macos-universal/abyssal-abacus-cli
 ```
 
-Decimal numbers are supported:
+If macOS blocks it, allow it in the same place.
+
+### Linux
+
+```bash
+# Desktop app
+tar -xJf abyssal-abacus-linux-x86_64.tar.xz
+./abyssal-abacus-linux-x86_64/abyssal-abacus
+
+# Command line
+tar -xJf abyssal-abacus-cli-linux-x86_64.tar.xz
+./abyssal-abacus-cli-linux-x86_64/abyssal-abacus-cli
+```
+
+To run the command line from any folder, install it for everyone:
+
+```bash
+sudo install abyssal-abacus-cli-linux-x86_64/abyssal-abacus-cli /usr/local/bin/
+```
+
+### Check your download
+
+Each release after v0.1.0 includes `SHA256SUMS.txt`. Put it beside your download
+and run `sha256sum -c SHA256SUMS.txt --ignore-missing` (Linux), or compare the
+output of `shasum -a 256 <file>` (macOS) or `Get-FileHash <file>` (PowerShell).
+
+## Using the desktop app
+
+| Key | What it does |
+| --- | --- |
+| `0`-`9`, `.` | Type a number |
+| `+` `-` `*` `/` | Add, subtract, multiply, divide |
+| `%` | Percent (divides the number on screen by 100) |
+| `M` | Modulo (remainder), same as the `mod` button |
+| `Enter` or `=` | Equals |
+| `Escape` or `C` | Clear |
+| `Backspace` | Delete the last digit |
+
+The `±` button changes the sign. Sums run left to right, like a desk calculator:
+`5 + 2 × 3 =` gives `21`.
+
+Drag the title bar to move the window, drag the bottom-right corner to resize it,
+and double-click the title bar to maximize or restore.
+
+## Using the command line
+
+Start it with no arguments for a prompt. Type `exit` or `quit` to leave.
 
 ```
 > 10.5+2.5
 13
-```
-
-Negative numbers are supported:
-
-```
-> -5+3
--2  
-  
 > 5*-3
 -15
-```
-
-To exit the calculator:
-
-```
+> 10%3
+1
+> hello
+Error: Invalid expression: 'hello'. Use format: a+b, a-b, a*b, a/b, a%b
 > exit
 Goodbye!
 ```
 
-You can also use:
+Or pass one sum as an argument. Quote it, so the shell doesn't act on `*`:
 
-```
-> quit
-Goodbye!
-```
-
-One-shot mode, handy for scripts - pass the expression as an argument and skip the prompt entirely:
-
-```
-abyssal-abacus-cli "3 + 4"
-7
+```bash
+abyssal-abacus-cli "3 + 4"    # prints 7
 ```
 
-## Usage (GUI)
+An invalid sum prints an error and exits with code 1.
 
-Click the keypad with your mouse, or use the keyboard:
+## Good to know
 
-| Key(s) | Action |
-| - | - |
-| `0`-`9`, `.` | Digits/decimal |
-| `+ - * /` | Operators |
-| `%` | Percent (divides the number on screen by 100) |
-| `M` | Modulo, same as the `mod` button |
-| `Enter` or `=` | Equals |
-| `Escape` or `C` | Clear |
-| `Backspace` | Delete last digit |
+- **Dividing by zero gives `0`**, not an error. So does modulo by zero. This is
+  [on purpose](ARCHITECTURE.md#abyssal_abacus_core).
+- **`%` differs between the two.** It means percent in the desktop app and modulo
+  in the command line.
+- **The command line takes two numbers at a time.** `1+2+3` and brackets aren't
+  supported yet.
 
+## Building from source
 
-Drag the title bar to move the window, drag the bottom-right corner to resize it, or double-click the title bar to maximize/restore.
+Needs stable [Rust](https://www.rust-lang.org/tools/install). On Linux, the
+desktop app also needs `libxkbcommon-dev libx11-dev libgl1-mesa-dev libxcb1-dev`,
+or your distro's equivalents.
 
-## Error Handling
-
-Invalid expressions return an error instead of crashing the calculator:
-
-```
-> hello 
-Error: Invalid expression: 'hello'. Use format: a+b, a-b, a*b, a/b, a%b
-```
-
-Division and modulo by zero don't error - they resolve to `0`:
-
-```
-> 10/0
-0
-
-> 10%0  
-0
-```
-
-## Building from Source
-
-### Requirements
-
-- [Rust](https://www.rust-lang.org/tools/install)
-
-- Cargo, which is included with Rust
-
-- Linux only, for building the GUI: `libxkbcommon-dev libx11-dev libgl1-mesa-dev libxcb1-dev` (or your distro's equivalents)
-
-Clone the repository:
-
-```
+```bash
 git clone https://github.com/AbyssalOath/abyssal-abacus.git
 cd abyssal-abacus
+cargo run --release -p abyssal_abacus_gui    # desktop app
+cargo run --release -p abyssal_abacus_cli    # command line
 ```
 
-Run the shared logic's test suite:
+Before sending a change, run what CI runs:
 
-```
-cargo test -p abyssal_abacus_core
-```
-
-Build a release version of either or both:
-
-```
-cargo build --release -p abyssal_abacus_cli
-cargo build --release -p abyssal_abacus_gui
-```
-
-The resulting binaries will be located at:
-
-```
-target/release/abyssal_abacus_cli   (abyssal_abacus_cli.exe on Windows)
-target/release/abyssal_abacus_gui   (abyssal_abacus_gui.exe on Windows)
-```
-
-Run them directly:
-
-```
-./target/release/abyssal_abacus_cli
-./target/release/abyssal_abacus_gui
+```bash
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
 ```
 
 ## Documentation
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) - how the workspace, shared math engine, and both front ends fit together
-- [CHANGELOG.md](CHANGELOG.md) - notable changes per release
-- [SECURITY.md](SECURITY.md) - supported versions and how to report vulnerabilities
-- [WHAT_TO_TEST.md](WHAT_TO_TEST.md) - manual QA checklist used before tagging a release
-
-## Project Structure
-
-```
-abyssal-abacus/
-├── Cargo.toml              <- workspace root
-├── README.md
-├── ARCHITECTURE.md
-├── CHANGELOG.md
-├── SECURITY.md
-├── WHAT_TO_TEST.md
-├── .github/
-│   └── workflows/
-│       └── release.yml     <- builds & publishes Linux/macOS/Windows releases
-├── abyssal_abacus_core/                <- shared math + calculator state, no UI code
-│   ├── Cargo.toml
-│   └── src/
-│       └── lib.rs
-├── abyssal_abacus_cli/                  <- command-line front end
-│   ├── Cargo.toml
-│   └── src/
-│       └── main.rs 
-└── abyssal_abacus_gui/                   <- retro GUI front end (egui/eframe)
-    ├── Cargo.toml
-    └── src/
-        └── main.rs
-```
-
-Build artifacts and release packages are not tracked in Git:
-
-```
-target/  
-dist/
-```
-
-Pre-built binaries for Linux, macOS, and Windows are published automatically to GitHub Releases by `.github/workflows/release.yml` whenever a `vX.Y.Z` tag is pushed.
+| Read this | For |
+| --- | --- |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the code is organized and why |
+| [WHAT_TO_TEST.md](WHAT_TO_TEST.md) | The manual checklist used before a release |
+| [SECURITY.md](SECURITY.md) | Supported versions and reporting a vulnerability |
+| [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
 
 ## License
 
-See the [LICENSE](LICENSE) file for license information.
+[AGPL-3.0](LICENSE).
+
+## Support the project
+
+If Abyssal Abacus is useful to you, please consider
+[supporting its development on Ko-fi](https://ko-fi.com/abyssaloath).

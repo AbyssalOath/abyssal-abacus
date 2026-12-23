@@ -98,10 +98,26 @@ Keeping `abyssal_abacus_core` dependency-free means:
 - A future third front end (e.g. a web/WASM build) could reuse
   `CalcEngine` without pulling in either the terminal or desktop UI code.
 
-## Release pipeline
+## CI and releases
 
-`.github/workflows/release.yml` builds and packages Linux, Windows, and
-macOS binaries whenever a `vX.Y.Z` tag is pushed, and uploads them to a
-GitHub Release. `release.sh` does the equivalent build+package step
-locally (Linux + Windows-via-cross-compile) for testing packaging changes
-without needing to push a tag.
+`.github/workflows/ci.yml` runs on every push to `master` and every pull request:
+format, Clippy with warnings as errors, tests and a build on Linux, Windows and
+macOS, plus `cargo audit`. The audit also runs weekly, because new advisories
+appear without any change here.
+
+`.github/workflows/release.yml` runs when a `vX.Y.Z` tag is pushed:
+
+1. It runs all of `ci.yml`, and checks that the tag matches the version in every
+   `Cargo.toml`, that `CHANGELOG.md` has a section for it, and that the version
+   isn't already released.
+2. It builds the downloads. Linux builds on Ubuntu 22.04 on purpose: a program
+   built on a newer system won't start on older ones. Windows has the Visual C++
+   runtime built in. The Mac files are universal (Apple Silicon and Intel).
+3. One final job publishes everything with checksums, so a failed build can't
+   leave a half-finished release. The notes come from `CHANGELOG.md`.
+
+Starting the workflow by hand from the Actions page is a dry run: it builds every
+download but publishes nothing.
+
+`release.sh` builds and packages the Linux and Windows files locally, in the same
+layout, for trying packaging changes without GitHub.

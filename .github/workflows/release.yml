@@ -1,23 +1,94 @@
 name: Release
 
-# Push a tag like `v1.0.0` to trigger this:
-#   git tag v1.0.0
-#   git push origin v1.0.0
+# Push a tag like `v0.1.1` to build and publish a release.
+#
+# "Run workflow" on the Actions page is a dry run: it builds every download
+# (find them under the run's artifacts) but publishes nothing. Use it to try
+# packaging changes, or the Windows and macOS files, before tagging.
 
 on:
   push:
     tags:
-      - "v*.*.*"
+      - "v*"
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
-  linux:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  # Catches release mistakes in seconds, before the slow builds start.
+  prepare:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Check the version
+        id: version
+        run: |
+          versions="$(sed -n 's/^version = "\(.*\)"$/\1/p' abyssal_abacus_*/Cargo.toml | sort -u)"
+          if [ "$(printf '%s\n' "$versions" | wc -l)" != "1" ]; then
+            echo "::error::The crates have different versions:" $versions
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$versions" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $versions in Cargo.toml"
+            exit 1
+          fi
+          echo "version=$versions" >> "$GITHUB_OUTPUT"
+
+      # A moved tag would otherwise silently replace files people already
+      # downloaded, as happened to v0.1.0.
+      - name: Refuse to overwrite a published release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::$GITHUB_REF_NAME is already released. Use a new version number."
+            exit 1
+          fi
+
+      # This version's section of CHANGELOG.md, from its "## [x.y.z]" heading
+      # to the next heading or the link list. No section, no release.
+      - name: Release notes from the changelog
+        if: github.ref_type == 'tag'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '
+            index($0, "## [" v "]") == 1 { on = 1; next }
+            on && (/^## \[/ || /^\[[^]]*\]: /) { exit }
+            on { print }
+          ' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::CHANGELOG.md has no section for $VERSION"
+            exit 1
+          fi
+          printf '\n---\n\nTo check a download, compare it with `SHA256SUMS.txt` below (`sha256sum -c SHA256SUMS.txt --ignore-missing`).\n' >> release-notes.md
+
+      - name: Keep the release notes
+        if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-notes
+          path: release-notes.md
+
+  linux:
+    needs: [checks, prepare]
+    # Deliberately not ubuntu-latest: programs built on a newer system don't
+    # start on older ones, so this sets the oldest Linux we support.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
 
       - name: Install GUI build dependencies
         run: |
@@ -25,83 +96,109 @@ jobs:
           sudo apt-get install -y libxkbcommon-dev libx11-dev libgl1-mesa-dev libxcb1-dev
 
       - name: Build
-        run: |
-          cargo build --release -p abyssal_abacus_cli
-          cargo build --release -p abyssal_abacus_gui
+        run: cargo build --release --locked -p abyssal_abacus_cli -p abyssal_abacus_gui
 
-      - name: Package CLI
+      - name: Package
         run: |
-          mkdir -p dist/cli
-          cp target/release/abyssal_abacus_cli dist/cli/abyssal-abacus-cli
-          chmod +x dist/cli/abyssal-abacus-cli
-          tar -cJf abyssal-abacus-cli-linux-x86_64.tar.xz -C dist/cli abyssal-abacus-cli
+          mkdir dist
+          package() { # <built program> <name to ship it as>
+            dir="$2-linux-x86_64"
+            mkdir "$dir"
+            install -m 755 "target/release/$1" "$dir/$2"
+            cp LICENSE README.md "$dir/"
+            tar -cJf "dist/$dir.tar.xz" "$dir"
+          }
+          package abyssal_abacus_cli abyssal-abacus-cli
+          package abyssal_abacus_gui abyssal-abacus
 
-      - name: Package GUI
-        run: |
-          mkdir -p dist/gui
-          cp target/release/abyssal_abacus_gui dist/gui/abyssal-abacus
-          chmod +x dist/gui/abyssal-abacus
-          tar -cJf abyssal-abacus-linux-x86_64.tar.xz -C dist/gui abyssal-abacus
-
-      - name: Upload release assets
-        uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          files: |
-            abyssal-abacus-cli-linux-x86_64.tar.xz
-            abyssal-abacus-linux-x86_64.tar.xz
+          name: build-linux
+          path: dist/*
+          if-no-files-found: error
 
   windows:
+    needs: [checks, prepare]
     runs-on: windows-latest
+    env:
+      # Build the Visual C++ runtime in, so a PC without it installed doesn't
+      # fail with a missing VCRUNTIME140.dll.
+      RUSTFLAGS: -C target-feature=+crt-static
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
 
       - name: Build
-        run: |
-          cargo build --release -p abyssal_abacus_cli
-          cargo build --release -p abyssal_abacus_gui
+        run: cargo build --release --locked -p abyssal_abacus_cli -p abyssal_abacus_gui
 
       - name: Package
         shell: pwsh
         run: |
-          Copy-Item target/release/abyssal_abacus_cli.exe abyssal-abacus-cli.exe
-          Copy-Item target/release/abyssal_abacus_gui.exe abyssal-abacus.exe
-          Compress-Archive -Path abyssal-abacus-cli.exe -DestinationPath abyssal-abacus-cli-windows-x86_64.zip
-          Compress-Archive -Path abyssal-abacus.exe -DestinationPath abyssal-abacus-windows-x86_64.zip
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory dist | Out-Null
+          function Package($built, $name) {
+            $dir = "$name-windows-x86_64"
+            New-Item -ItemType Directory $dir | Out-Null
+            Copy-Item "target/release/$built.exe" "$dir/$name.exe"
+            Copy-Item LICENSE, README.md $dir
+            Compress-Archive -Path $dir -DestinationPath "dist/$dir.zip"
+          }
+          Package abyssal_abacus_cli abyssal-abacus-cli
+          Package abyssal_abacus_gui abyssal-abacus
 
-      - name: Upload release assets
-        uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          files: |
-            abyssal-abacus-cli-windows-x86_64.zip
-            abyssal-abacus-windows-x86_64.zip
+          name: build-windows
+          path: dist/*
+          if-no-files-found: error
 
   macos:
+    needs: [checks, prepare]
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
 
-      - name: Build
+      - name: Build for Apple Silicon and Intel
         run: |
-          cargo build --release -p abyssal_abacus_cli
-          cargo build --release -p abyssal_abacus_gui
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --release --locked -p abyssal_abacus_cli -p abyssal_abacus_gui --target "$target"
+          done
+
+      # One file that runs on both kinds of Mac, so nobody has to know which
+      # they have. Signed "ad hoc" (no Apple account): Apple Silicon refuses to
+      # run a program with no signature at all, and merging can invalidate the
+      # one the linker added.
+      - name: Merge into universal programs
+        run: |
+          mkdir universal
+          for bin in abyssal_abacus_cli abyssal_abacus_gui; do
+            lipo -create -output "universal/$bin" \
+              "target/aarch64-apple-darwin/release/$bin" \
+              "target/x86_64-apple-darwin/release/$bin"
+            lipo "universal/$bin" -verify_arch arm64 x86_64
+            codesign --force --sign - "universal/$bin"
+          done
 
       - name: Package CLI
         run: |
-          mkdir -p dist/cli
-          cp target/release/abyssal_abacus_cli dist/cli/abyssal-abacus-cli
-          chmod +x dist/cli/abyssal-abacus-cli
-          tar -czf abyssal-abacus-cli-macos-x86_64.tar.gz -C dist/cli abyssal-abacus-cli
+          mkdir -p dist
+          dir=abyssal-abacus-cli-macos-universal
+          mkdir "$dir"
+          install -m 755 universal/abyssal_abacus_cli "$dir/abyssal-abacus-cli"
+          cp LICENSE README.md "$dir/"
+          tar -czf "dist/$dir.tar.gz" "$dir"
 
-      - name: Assemble .app bundle
+      - name: Package GUI
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          APP=dist/AbyssalAbacus.app
-          mkdir -p "$APP/Contents/MacOS"
-          mkdir -p "$APP/Contents/Resources"
-          cp target/release/abyssal_abacus_gui "$APP/Contents/MacOS/abyssal-abacus"
-          chmod +x "$APP/Contents/MacOS/abyssal-abacus"
-          cat > "$APP/Contents/Info.plist" << 'PLIST'
+          APP="dmg/Abyssal Abacus.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          install -m 755 universal/abyssal_abacus_gui "$APP/Contents/MacOS/abyssal-abacus"
+          cat > "$APP/Contents/Info.plist" << PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
@@ -113,9 +210,9 @@ jobs:
             <key>CFBundleIdentifier</key>
             <string>com.abyssaloath.abyssalabacus</string>
             <key>CFBundleVersion</key>
-            <string>1.0.0</string>
+            <string>$VERSION</string>
             <key>CFBundleShortVersionString</key>
-            <string>1.0.0</string>
+            <string>$VERSION</string>
             <key>CFBundlePackageType</key>
             <string>APPL</string>
             <key>NSHighResolutionCapable</key>
@@ -123,16 +220,54 @@ jobs:
           </dict>
           </plist>
           PLIST
+          plutil -lint "$APP/Contents/Info.plist"
+          codesign --force --sign - "$APP"
+          codesign --verify --strict "$APP"
+          cp LICENSE README.md dmg/
+          # Lets people drag the app straight across in the opened window.
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "Abyssal Abacus" -srcfolder dmg -ov -format UDZO dist/abyssal-abacus-macos-universal.dmg
 
-      - name: Create .dmg
-        run: |
-          mkdir -p dist/dmg
-          cp -R dist/AbyssalAbacus.app dist/dmg/
-          hdiutil create -volname "Abyssal Abacus" -srcfolder dist/dmg -ov -format UDZO AbyssalAbacus-macos.dmg
-
-      - name: Upload release assets
-        uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          files: |
-            abyssal-abacus-cli-macos-x86_64.tar.gz
-            AbyssalAbacus-macos.dmg
+          name: build-macos
+          path: dist/*
+          if-no-files-found: error
+
+  # One job publishes everything, so a failed build can't leave a release
+  # with some of its files missing.
+  release:
+    needs: [linux, windows, macos]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download builds
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: build-*
+          path: dist
+          merge-multiple: true
+
+      - name: Download release notes
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-notes
+
+      # Shows a download wasn't damaged or swapped on the way. It doesn't
+      # replace code signing, which would prove who built it.
+      - name: Checksums
+        working-directory: dist
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          name: ${{ github.ref_name }}
+          files: dist/*
+          body_path: release-notes.md
+          # Adds the "Full Changelog" link after the notes.
+          generate_release_notes: true

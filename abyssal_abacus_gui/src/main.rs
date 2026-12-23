@@ -152,12 +152,19 @@ impl eframe::App for CalcApp {
 fn draw_title_bar(ui: &mut egui::Ui, ctx: &egui::Context, base: egui::Pos2, w: f32, scale: f32) {
     let h = dims::TITLE_H * scale;
     let rect = egui::Rect::from_min_size(base, egui::vec2(w, h));
-    let response = ui.interact(rect, ui.id().with("titlebar"), egui::Sense::click_and_drag());
+    let response = ui.interact(
+        rect,
+        ui.id().with("titlebar"),
+        egui::Sense::click_and_drag(),
+    );
 
     let painter = ui.painter_at(rect);
     painter.rect_filled(rect, 0.0, colors::TITLE_BAR);
     painter.rect_filled(
-        egui::Rect::from_min_size(rect.left_bottom() - egui::vec2(0.0, 2.0), egui::vec2(w, 2.0)),
+        egui::Rect::from_min_size(
+            rect.left_bottom() - egui::vec2(0.0, 2.0),
+            egui::vec2(w, 2.0),
+        ),
         0.0,
         colors::TITLE_BAR_ACCENT,
     );
@@ -171,7 +178,11 @@ fn draw_title_bar(ui: &mut egui::Ui, ctx: &egui::Context, base: egui::Pos2, w: f
 
     // Small glowing power LED, top-right-ish, echoing the reference numpad.
     let led_center = rect.right_center() - egui::vec2(96.0 * scale, 0.0);
-    painter.circle_filled(led_center, 3.0 * scale, colors::POWER_LED.gamma_multiply(0.35));
+    painter.circle_filled(
+        led_center,
+        3.0 * scale,
+        colors::POWER_LED.gamma_multiply(0.35),
+    );
     painter.circle_filled(led_center, 2.0 * scale, colors::POWER_LED);
 
     let btn_size = egui::vec2(24.0 * scale, 18.0 * scale);
@@ -229,9 +240,17 @@ fn draw_screen(ui: &mut egui::Ui, engine: &CalcEngine, rect: egui::Rect) {
         .unwrap_or_else(|| engine.display().to_string());
     let painter = ui.painter_at(rect.expand(4.0));
 
-    painter.rect_filled(rect.expand(2.0), 7.0, colors::SCREEN_TEXT.gamma_multiply(0.25));
+    painter.rect_filled(
+        rect.expand(2.0),
+        7.0,
+        colors::SCREEN_TEXT.gamma_multiply(0.25),
+    );
     painter.rect_filled(rect, 6.0, colors::SCREEN_BG);
-    painter.rect_stroke(rect, 6.0, egui::Stroke::new(2.0_f32, colors::TITLE_BAR_ACCENT));
+    painter.rect_stroke(
+        rect,
+        6.0,
+        egui::Stroke::new(2.0_f32, colors::TITLE_BAR_ACCENT),
+    );
 
     let font_size = rect.height() * 0.5;
     painter.text(
@@ -247,7 +266,10 @@ fn draw_screen(ui: &mut egui::Ui, engine: &CalcEngine, rect: egui::Rect) {
     for i in 0..line_count {
         let y = rect.top() + rect.height() * (i as f32 + 0.5) / line_count as f32;
         painter.line_segment(
-            [egui::pos2(rect.left() + 4.0, y), egui::pos2(rect.right() - 4.0, y)],
+            [
+                egui::pos2(rect.left() + 4.0, y),
+                egui::pos2(rect.right() - 4.0, y),
+            ],
             egui::Stroke::new(1.0_f32, egui::Color32::from_black_alpha(40)),
         );
     }
@@ -267,7 +289,11 @@ fn retro_button(
 ) -> bool {
     let response = ui.interact(rect, ui.id().with(id), egui::Sense::click());
     let painter = ui.painter_at(rect);
-    let bg = if response.hovered() { colors::BUTTON_HOVER } else { fill };
+    let bg = if response.hovered() {
+        colors::BUTTON_HOVER
+    } else {
+        fill
+    };
     let rounding = 8.0 * scale;
 
     painter.rect_filled(rect, rounding, bg);
@@ -320,17 +346,41 @@ fn draw_keypad(ui: &mut egui::Ui, engine: &mut CalcEngine, origin: egui::Pos2, s
             } else {
                 (colors::BUTTON, colors::BUTTON_TEXT)
             };
-            if retro_button(ui, &format!("{r}-{c}"), cell(c, r), label, fill, text, scale) {
+            if retro_button(
+                ui,
+                &format!("{r}-{c}"),
+                cell(c, r),
+                label,
+                fill,
+                text,
+                scale,
+            ) {
                 press(engine, label);
             }
         }
     }
 
     // Bottom row: 0, ., mod, =
-    if retro_button(ui, "0", cell(0, 4), "0", colors::BUTTON, colors::BUTTON_TEXT, scale) {
+    if retro_button(
+        ui,
+        "0",
+        cell(0, 4),
+        "0",
+        colors::BUTTON,
+        colors::BUTTON_TEXT,
+        scale,
+    ) {
         engine.input_digit('0');
     }
-    if retro_button(ui, "dot", cell(1, 4), ".", colors::BUTTON, colors::BUTTON_TEXT, scale) {
+    if retro_button(
+        ui,
+        "dot",
+        cell(1, 4),
+        ".",
+        colors::BUTTON,
+        colors::BUTTON_TEXT,
+        scale,
+    ) {
         engine.input_dot();
     }
     // Modulo gets its own key because % means percent.
@@ -442,7 +492,9 @@ fn handle_keyboard(ctx: &egui::Context, engine: &mut CalcEngine) {
                         type_char(engine, c);
                     }
                 }
-                egui::Event::Key { key, pressed: true, .. } => match key {
+                egui::Event::Key {
+                    key, pressed: true, ..
+                } => match key {
                     egui::Key::Enter => engine.equals(),
                     egui::Key::Escape => engine.clear(),
                     egui::Key::Backspace => engine.backspace(),

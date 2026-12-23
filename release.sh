@@ -44,6 +44,7 @@ mkdir -p "$DIST/abyssal-abacus-cli-linux-x86_64"
 cp \
     target/x86_64-unknown-linux-gnu/release/abyssal_abacus_cli \
     "$DIST/abyssal-abacus-cli-linux-x86_64/abyssal-abacus-cli"
+cp LICENSE README.md "$DIST/abyssal-abacus-cli-linux-x86_64/"
 
 tar -cJf \
     "$DIST/abyssal-abacus-cli-linux-x86_64.tar.xz" \
@@ -64,6 +65,7 @@ mkdir -p "$DIST/abyssal-abacus-linux-x86_64"
 cp \
     target/x86_64-unknown-linux-gnu/release/abyssal_abacus_gui \
     "$DIST/abyssal-abacus-linux-x86_64/abyssal-abacus"
+cp LICENSE README.md "$DIST/abyssal-abacus-linux-x86_64/"
 
 tar -cJf \
     "$DIST/abyssal-abacus-linux-x86_64.tar.xz" \
@@ -84,6 +86,7 @@ mkdir -p "$DIST/abyssal-abacus-cli-windows-x86_64"
 cp \
     target/x86_64-pc-windows-gnu/release/abyssal_abacus_cli.exe \
     "$DIST/abyssal-abacus-cli-windows-x86_64/abyssal-abacus-cli.exe"
+cp LICENSE README.md "$DIST/abyssal-abacus-cli-windows-x86_64/"
 
 (
     cd "$DIST"
@@ -106,6 +109,7 @@ mkdir -p "$DIST/abyssal-abacus-windows-x86_64"
 cp \
     target/x86_64-pc-windows-gnu/release/abyssal_abacus_gui.exe \
     "$DIST/abyssal-abacus-windows-x86_64/abyssal-abacus.exe"
+cp LICENSE README.md "$DIST/abyssal-abacus-windows-x86_64/"
 
 (
     cd "$DIST"
