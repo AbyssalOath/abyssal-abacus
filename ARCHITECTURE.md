@@ -47,7 +47,8 @@ decision (see the README), not an oversight, and it's implemented once in
 each of `apply_op` and `Op::apply` so the CLI and GUI can't drift apart.
 
 `format_number` is the shared display formatter: whole-number results print
-without a decimal point (`7` not `7.0`), fractional results are rounded to
+without a decimal point (`7` not `7.0`), results of 1e15 or more use
+scientific notation, fractional results are rounded to
 10 decimal places and trimmed of trailing zeros, and non-finite results
 (`NaN`/`inf` - not reachable via the current operators since division by
 zero is special-cased) print as `"Error"`.
@@ -84,6 +85,9 @@ Notable implementation details:
   scaled and centered as one piece to fit whatever window size the user
   picks, instead of individual widgets repositioning independently. This
   keeps the screen and keypad from drifting apart as the window is resized.
+- **The display never clips.** Text is right-aligned, so overflowing would hide
+  the leading digits and show a wrong number. `fit_font_size` shrinks it to fit;
+  the core keeps it short enough to stay readable (`MAX_DIGITS`, `format_number`).
 - **Keyboard and mouse feed the same engine.** `handle_keyboard` translates
   key/text events into the same `CalcEngine` calls that button clicks use
   (`press`), so there is exactly one code path per operation regardless of

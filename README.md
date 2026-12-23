@@ -113,6 +113,9 @@ output of `shasum -a 256 <file>` (macOS) or `Get-FileHash <file>` (PowerShell).
 The `±` button changes the sign. Sums run left to right, like a desk calculator:
 `5 + 2 × 3 =` gives `21`. Pressed the wrong operator? Just press the right one.
 
+Numbers can be up to 15 digits long. Bigger results use scientific notation:
+`1.5e20` means 1.5 × 10²⁰, or 150,000,000,000,000,000,000.
+
 Drag the title bar to move the window, drag the bottom-right corner to resize it,
 and double-click the title bar to maximize or restore.
 

@@ -128,6 +128,10 @@ impl Op {
     }
 }
 
+/// Most digits that can be typed into one number. An `f64` holds any 15-digit
+/// number exactly; beyond that the value used could differ from the one shown.
+pub const MAX_DIGITS: usize = 15;
+
 /// A small "four-function" calculator engine: it tracks the number
 /// currently being typed, a pending operator, and an accumulator. This is
 /// the same model a physical calculator uses (and matches the reference
@@ -185,9 +189,16 @@ impl CalcEngine {
         }
         if self.display == "0" {
             self.display = d.to_string();
-        } else {
+        } else if self.typed_digits() < MAX_DIGITS {
             self.display.push(d);
         }
+    }
+
+    /// Digits typed so far, not counting the `0` in front of `0.5`.
+    fn typed_digits(&self) -> usize {
+        let number = self.display.trim_start_matches('-');
+        let number = number.strip_prefix("0.").unwrap_or(number);
+        number.chars().filter(char::is_ascii_digit).count()
     }
 
     pub fn input_dot(&mut self) {
@@ -308,7 +319,12 @@ fn format_number(n: f64) -> String {
     if !n.is_finite() {
         return "Error".to_string();
     }
-    if n.fract() == 0.0 && n.abs() < 1e15 {
+    if n.abs() >= 1e15 {
+        // Scientific notation, since written out this could run to 300 digits.
+        // `{:e}` keeps every digit that matters, so the display can still be
+        // read back as the exact same value.
+        format!("{:e}", n)
+    } else if n.fract() == 0.0 {
         format!("{}", n as i64)
     } else {
         let s = format!("{:.10}", n);
@@ -428,6 +444,32 @@ mod tests {
         ] {
             assert_eq!(press(keys).display(), want, "{keys}");
         }
+    }
+
+    #[test]
+    fn engine_typing_stops_at_max_digits() {
+        for (keys, want) in [
+            ("12345678901234567890", "123456789012345"),
+            ("0.12345678901234567890", "0.123456789012345"),
+            ("1234567.12345678901", "1234567.12345678"),
+            ("123456789012345s6", "-123456789012345"), // the sign isn't a digit
+            ("1234567890123456b7", "123456789012347"), // backspace makes room
+            ("123456789012345+9", "9"),                // each number starts afresh
+            ("123456789012345=9", "9"),
+        ] {
+            assert_eq!(press(keys).display(), want, "{keys}");
+        }
+    }
+
+    #[test]
+    fn engine_huge_results_use_scientific_notation() {
+        assert_eq!(press("999999999999999+0=").display(), "999999999999999");
+        assert_eq!(press("999999999999999+1=").display(), "1e15");
+        assert_eq!(press("999999999999999s-1=").display(), "-1e15");
+        // Carrying on from one must not lose precision or misread it.
+        assert_eq!(press("999999999999999+1=-1=").display(), "999999999999999");
+        assert_eq!(press("999999999999999+1=s").display(), "-1e15");
+        assert_eq!(press("999999999999999+1=5").display(), "5");
     }
 
     #[test]

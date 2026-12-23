@@ -252,9 +252,15 @@ fn draw_screen(ui: &mut egui::Ui, engine: &CalcEngine, rect: egui::Rect) {
         egui::Stroke::new(2.0_f32, colors::TITLE_BAR_ACCENT),
     );
 
-    let font_size = rect.height() * 0.5;
+    let margin = 10.0;
+    let font_size = fit_font_size(
+        &painter,
+        &text,
+        rect.height() * 0.5,
+        rect.width() - margin * 2.0,
+    );
     painter.text(
-        rect.right_center() - egui::vec2(10.0, 0.0),
+        rect.right_center() - egui::vec2(margin, 0.0),
         egui::Align2::RIGHT_CENTER,
         text,
         egui::FontId::monospace(font_size),
@@ -273,6 +279,33 @@ fn draw_screen(ui: &mut egui::Ui, engine: &CalcEngine, rect: egui::Rect) {
             egui::Stroke::new(1.0_f32, egui::Color32::from_black_alpha(40)),
         );
     }
+}
+
+/// The largest font size, up to `max_size`, at which `text` fits in `width`.
+/// The text is right-aligned, so anything too wide would lose its *leading*
+/// digits and show a believable but wrong number.
+fn fit_font_size(painter: &egui::Painter, text: &str, max_size: f32, width: f32) -> f32 {
+    let text_width = |size: f32| {
+        painter
+            .layout_no_wrap(
+                text.to_owned(),
+                egui::FontId::monospace(size),
+                colors::SCREEN_TEXT,
+            )
+            .size()
+            .x
+    };
+    let full_width = text_width(max_size);
+    if full_width <= width {
+        return max_size;
+    }
+    let mut size = max_size * width / full_width;
+    // Letter widths are rounded to whole pixels, so the proportional size can
+    // still be a little too wide. Step down until it really fits.
+    while size > 1.0 && text_width(size) > width {
+        size -= 0.25;
+    }
+    size
 }
 
 /// Draws one key with an embossed/beveled edge (lighter top-left, darker
@@ -524,6 +557,37 @@ mod tests {
             press(&mut engine, label);
         }
         engine.display().to_string()
+    }
+
+    #[test]
+    fn display_text_always_fits_the_screen() {
+        // The last three are about as long as the engine can produce.
+        let texts = [
+            "0",
+            "3.1415929204",
+            "-0.123456789012345",
+            "-1.7976931348623157e308",
+            "-99999999999999.984375",
+            "-12345678901234.1234567891",
+        ];
+        let ctx = egui::Context::default();
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            let painter = ctx.debug_painter();
+            for scale in [dims::MIN_SCALE, 0.77, 1.0, 1.7, dims::MAX_SCALE] {
+                let max_size = dims::SCREEN_H * scale * 0.5;
+                let width = dims::SCREEN_W * scale - 20.0;
+                for text in texts {
+                    let size = fit_font_size(&painter, text, max_size, width);
+                    let font = egui::FontId::monospace(size);
+                    let galley = painter.layout_no_wrap(text.to_owned(), font, colors::SCREEN_TEXT);
+                    assert!(galley.size().x <= width, "{text} too wide at {scale}");
+                    // Shrunk, but not to the point of being unreadable.
+                    assert!(size >= max_size * 0.45, "{text} too small at {scale}");
+                }
+                // Short numbers keep the full size.
+                assert_eq!(fit_font_size(&painter, "0", max_size, width), max_size);
+            }
+        });
     }
 
     #[test]
