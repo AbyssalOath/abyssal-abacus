@@ -111,7 +111,7 @@ output of `shasum -a 256 <file>` (macOS) or `Get-FileHash <file>` (PowerShell).
 | `Backspace` | Delete the last digit |
 
 The `±` button changes the sign. Sums run left to right, like a desk calculator:
-`5 + 2 × 3 =` gives `21`.
+`5 + 2 × 3 =` gives `21`. Pressed the wrong operator? Just press the right one.
 
 Drag the title bar to move the window, drag the bottom-right corner to resize it,
 and double-click the title bar to maximize or restore.

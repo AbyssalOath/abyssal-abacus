@@ -35,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - The Mac CLI download was labeled x86_64 but only ran on Apple Silicon.
 - The Mac app reported its version as 1.0.0.
+- **GUI: wrong answer when changing operator.** Pressing a second operator now
+  replaces the first, so `5 + × 3 =` gives `15`. It used to give `30`.
 - GUI: typing a digit after percent starts a new number instead of adding to the
   result (`50 % 5` showed `0.55`).
 

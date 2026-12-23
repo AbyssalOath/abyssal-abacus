@@ -38,6 +38,8 @@ input models:
   `clear`) mutate this state one at a time. Operators are evaluated
   left-to-right with no precedence (`5 + 2 * 3` = `(5+2)*3` = `21`), which
   matches both the reference design and how a physical calculator behaves.
+  Pressing a second operator before a number replaces the first one
+  (`awaiting_operand` tracks this).
 
 Both APIs share the same operator semantics: **division and modulo by zero
 resolve to `0` instead of returning an error.** This is a deliberate product

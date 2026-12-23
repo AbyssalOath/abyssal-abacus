@@ -138,6 +138,11 @@ pub struct CalcEngine {
     accumulator: Option<f64>,
     pending_op: Option<Op>,
     just_evaluated: bool,
+    /// An operator was the last thing pressed, so the display still shows the
+    /// left-hand value and no second number exists yet. `just_evaluated` can't
+    /// tell us this: it is also set after `=` and percent, where the number on
+    /// the display is one the user means to use.
+    awaiting_operand: bool,
     pub error: Option<String>,
 }
 
@@ -148,6 +153,7 @@ impl Default for CalcEngine {
             accumulator: None,
             pending_op: None,
             just_evaluated: false,
+            awaiting_operand: false,
             error: None,
         }
     }
@@ -172,6 +178,7 @@ impl CalcEngine {
             return;
         }
         self.error = None;
+        self.awaiting_operand = false;
         if self.just_evaluated {
             self.display.clear();
             self.just_evaluated = false;
@@ -185,6 +192,7 @@ impl CalcEngine {
 
     pub fn input_dot(&mut self) {
         self.error = None;
+        self.awaiting_operand = false;
         if self.just_evaluated {
             self.display = "0".to_string();
             self.just_evaluated = false;
@@ -196,6 +204,14 @@ impl CalcEngine {
 
     pub fn input_operator(&mut self, op: Op) {
         self.error = None;
+
+        // Pressing a second operator in a row is a change of mind (5 + × 3
+        // means 5 × 3), so swap it rather than calculate 5 + 5.
+        if self.awaiting_operand {
+            self.pending_op = Some(op);
+            return;
+        }
+
         let current: f64 = self.display.parse().unwrap_or(0.0);
 
         if let (Some(acc), Some(pending)) = (self.accumulator, self.pending_op) {
@@ -216,6 +232,7 @@ impl CalcEngine {
 
         self.pending_op = Some(op);
         self.just_evaluated = true; // next digit starts a fresh number
+        self.awaiting_operand = true;
     }
 
     pub fn equals(&mut self) {
@@ -236,6 +253,7 @@ impl CalcEngine {
         self.accumulator = None;
         self.pending_op = None;
         self.just_evaluated = true;
+        self.awaiting_operand = false;
     }
 
     pub fn clear(&mut self) {
@@ -247,6 +265,7 @@ impl CalcEngine {
         self.accumulator = None;
         self.pending_op = None;
         self.just_evaluated = false;
+        self.awaiting_operand = false;
     }
 
     pub fn backspace(&mut self) {
@@ -265,6 +284,7 @@ impl CalcEngine {
         if self.display == "0" {
             return;
         }
+        self.awaiting_operand = false;
         if let Some(rest) = self.display.strip_prefix('-') {
             self.display = rest.to_string();
         } else {
@@ -279,6 +299,7 @@ impl CalcEngine {
             // The percentage is a finished value, so the next digit starts a
             // new number instead of being tacked on (50 % 5 is 5, not 0.55).
             self.just_evaluated = true;
+            self.awaiting_operand = false;
         }
     }
 }
@@ -351,6 +372,62 @@ mod tests {
         c.equals();
         assert!(c.error.is_none());
         assert_eq!(c.display(), "0");
+    }
+
+    /// Press a run of keys: digits, `.`, `+-*/`, `m` (modulo), `%`, `=`,
+    /// `s` (sign), `b` (backspace), `c` (clear).
+    fn press(keys: &str) -> CalcEngine {
+        let mut c = CalcEngine::new();
+        for k in keys.chars() {
+            match k {
+                '.' => c.input_dot(),
+                '+' => c.input_operator(Op::Add),
+                '-' => c.input_operator(Op::Sub),
+                '*' => c.input_operator(Op::Mul),
+                '/' => c.input_operator(Op::Div),
+                'm' => c.input_operator(Op::Rem),
+                '%' => c.percent(),
+                '=' => c.equals(),
+                's' => c.toggle_sign(),
+                'b' => c.backspace(),
+                'c' => c.clear(),
+                d => c.input_digit(d),
+            }
+        }
+        c
+    }
+
+    #[test]
+    fn engine_second_operator_replaces_the_first() {
+        for (keys, want) in [
+            ("5+*3=", "15"),
+            ("5-+3=", "8"),
+            ("5+-*/m3=", "2"),
+            ("5++3=", "8"),
+            ("5+b*3=", "15"),   // backspace does nothing after an operator
+            ("2+3+*4=", "20"),  // the finished 2+3 is kept
+            ("5+3=+*2=", "16"), // carrying on from a result
+            ("9+*c5+3=", "8"),  // clear forgets the pending operator
+        ] {
+            assert_eq!(press(keys).display(), want, "{keys}");
+        }
+        assert_eq!(press("5+*").pending_op(), Some(Op::Mul));
+        assert_eq!(press("5+*").display(), "5");
+    }
+
+    #[test]
+    fn engine_operator_still_calculates_once_a_number_is_entered() {
+        for (keys, want) in [
+            ("5+2*", "7"),
+            ("5+0*", "5"),
+            ("5+.5*", "5.5"),
+            ("200+10%+", "200.1"), // a percentage counts as an entered number
+            ("5+%*", "5.05"),
+            ("5+s*", "0"), // 5 + -5
+            ("5+=", "10"), // `=` straight after an operator reuses the number
+        ] {
+            assert_eq!(press(keys).display(), want, "{keys}");
+        }
     }
 
     #[test]

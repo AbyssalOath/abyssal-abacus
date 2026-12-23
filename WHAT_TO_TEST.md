@@ -43,6 +43,8 @@ Launch the GUI binary.
 - [ ] `+ - × /` and `%` (percent divides the current value by 100) behave
       correctly, including chained operations without precedence
       (`5 + 2 × 3` should give `21`, not `11`).
+- [ ] A second operator replaces the first (`5 + × 3 =` -> `15`), by mouse and
+      by keyboard.
 - [ ] `mod` gives the remainder (`10 mod 3 =` -> `1`).
 - [ ] A digit pressed after `%` starts a new number (`50 % 5` shows `5`).
 - [ ] `=` evaluates the pending operation.
